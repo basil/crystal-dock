@@ -1227,7 +1227,7 @@ void DockPanel::initLaunchers() {
           this, model_, orientation_, minSize_, maxSize_,
           launcherConfig.appId == kLauncherSeparatorId));
     } else {
-      QPixmap icon = loadIcon(launcherConfig.icon, kIconLoadSize);
+      QIcon icon = loadIcon(launcherConfig.icon);
       items_.push_back(std::make_unique<Program>(
           this, model_, launcherConfig.appId, launcherConfig.name, orientation_,
           icon, minSize_, maxSize_, launcherConfig.command,
@@ -1300,10 +1300,10 @@ bool DockPanel::addTask(const WindowInfo* task) {
   }
   const QString label = app ? app->name : QString::fromStdString(task->title);
   const QString appId = app ? app->appId : QString::fromStdString(task->appId);
-  QPixmap appIcon = app ? loadIcon(app->icon, kIconLoadSize) : QPixmap();
+  QIcon appIcon = app ? loadIcon(app->icon) : QIcon();
   QString taskIconName = QString::fromStdString(task->icon);
-  QPixmap taskIcon = appIcon.isNull() && !taskIconName.isEmpty()
-      ? loadIcon(taskIconName, kIconLoadSize) : QPixmap();
+  QIcon taskIcon = appIcon.isNull() && !taskIconName.isEmpty()
+      ? loadIcon(taskIconName) : QIcon();
   if (app && appIcon.isNull()) {
     std::cerr << "Could not find icon with name: " << app->icon.toStdString()
               << " in the current icon theme and its fallbacks."
@@ -1326,7 +1326,7 @@ bool DockPanel::addTask(const WindowInfo* task) {
         this, model_, appId, label, orientation_, taskIcon, minSize_, maxSize_));
   } else {
     items_.insert(items_.begin() + i, std::make_unique<Program>(
-        this, model_, appId, label, orientation_, QPixmap(), minSize_, maxSize_));
+        this, model_, appId, label, orientation_, QIcon(), minSize_, maxSize_));
   }
   items_[i]->addTask(task);
 

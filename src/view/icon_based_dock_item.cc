@@ -18,10 +18,7 @@
 
 #include "icon_based_dock_item.h"
 
-#include <QGuiApplication>
-#include <QIcon>
-#include <QImage>
-#include <QScreen>
+#include <cmath>
 
 #include "dock_panel.h"
 
@@ -34,20 +31,20 @@ IconBasedDockItem::IconBasedDockItem(DockPanel* parent, MultiDockModel* model, c
                                      Qt::Orientation orientation, const QString& iconName,
                                      int minSize, int maxSize)
     : DockItem(parent, model, label, orientation, minSize, maxSize),
-    icons_(maxSize - minSize + 1) {
+    iconCache_(maxSize - minSize + 1) {
   setIconName(iconName);
 }
 
 IconBasedDockItem::IconBasedDockItem(DockPanel* parent, MultiDockModel* model, const QString& label,
-                                     Qt::Orientation orientation, const QPixmap& icon,
+                                     Qt::Orientation orientation, const QIcon& icon,
                                      int minSize, int maxSize)
     : DockItem(parent, model, label, orientation, minSize, maxSize),
-    icons_(maxSize - minSize + 1) {
+    iconCache_(maxSize - minSize + 1) {
   setIcon(icon);
 }
 
 void IconBasedDockItem::draw(QPainter* painter) const {
-  const auto& icon = icons_[size_ - minSize_];
+  const auto& icon = getIcon(size_);
   if (!icon.isNull()) {
     painter->drawPixmap(left_, top_, icon);
   } else {  // Fall-back "icon".
@@ -57,15 +54,17 @@ void IconBasedDockItem::draw(QPainter* painter) const {
   }
 }
 
-void IconBasedDockItem::setIcon(const QPixmap& icon) {
-  generateIcons(icon);
+void IconBasedDockItem::setIcon(const QIcon& icon) {
+  icon_ = icon;
+  cachedDevicePixelRatio_ = 0.0;
+  iconCache_.assign(iconCache_.size(), QPixmap());
 }
 
 void IconBasedDockItem::setIconName(const QString& iconName,
     const QString& backupIconName) {
-  QPixmap icon = loadIcon(iconName, DockPanel::kIconLoadSize);
+  auto icon = loadIcon(iconName);
   if (icon.isNull() && !backupIconName.isEmpty()) {
-    icon = loadIcon(backupIconName, DockPanel::kIconLoadSize);
+    icon = loadIcon(backupIconName);
   }
   if (!icon.isNull()) {
     iconName_ = iconName;
@@ -74,32 +73,38 @@ void IconBasedDockItem::setIconName(const QString& iconName,
 }
 
 const QPixmap& IconBasedDockItem::getIcon(int size) const {
+  ensureIconCache();
   if (size < minSize_) {
     size = minSize_;
   } else if (size > maxSize_) {
     size = maxSize_;
   }
-  return icons_[size - minSize_];
+  return iconCache_[size - minSize_];
 }
 
-void IconBasedDockItem::generateIcons(const QPixmap& icon) {
-  QImage image = icon.toImage(); // Convert to QImage for fast scaling.
-  if (image.isNull()) {
+qreal IconBasedDockItem::dockDevicePixelRatio() const {
+  return parent_ ? parent_->devicePixelRatioF() : 1.0;
+}
+
+void IconBasedDockItem::rebuildIconCache(qreal devicePixelRatio) const {
+  // Rasterise at the dock's actual DPR. setIcon() can run before the panel is
+  // bound to its final screen, so the first trustworthy DPR may only be known
+  // when painting/hit-testing starts.
+  for (int size = minSize_; size <= maxSize_; ++size) {
+    iconCache_[size - minSize_] = icon_.pixmap(iconBoxForSize(size), devicePixelRatio);
+  }
+  cachedDevicePixelRatio_ = devicePixelRatio;
+}
+
+void IconBasedDockItem::ensureIconCache() const {
+  if (icon_.isNull()) {
     return;
   }
-
-  // Scale to physical pixels (size * dpr) so icons are crisp on HiDPI.
-  // https://doc.qt.io/qt-6/highdpi.html
-  const qreal dpr = QGuiApplication::primaryScreen()
-      ? QGuiApplication::primaryScreen()->devicePixelRatio() : 1.0;
-  for (int size = minSize_; size <= maxSize_; ++size) {
-    const int physicalSize = qRound(size * dpr);
-    icons_[size - minSize_] = QPixmap::fromImage(
-        (orientation_ == Qt::Horizontal)
-            ? image.scaledToHeight(physicalSize, Qt::SmoothTransformation)
-            : image.scaledToWidth(physicalSize, Qt::SmoothTransformation));
-    icons_[size - minSize_].setDevicePixelRatio(dpr);
+  const qreal dpr = dockDevicePixelRatio();
+  if (std::abs(cachedDevicePixelRatio_ - dpr) <= 0.001) {
+    return;
   }
+  rebuildIconCache(dpr);
 }
 
 }  // namespace crystaldock

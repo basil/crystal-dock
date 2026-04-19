@@ -45,12 +45,10 @@ class DesktopSelector : public QObject, public IconBasedDockItem {
 
   virtual ~DesktopSelector() = default;
 
-  int getWidthForSize(int size) const override {
-    return isHorizontal() ? (size * desktopWidth_ / desktopHeight_) : size;
-  }
-
-  int getHeightForSize(int size) const override {
-    return isHorizontal() ? size : (size * desktopHeight_ / desktopWidth_);
+  QSize iconBoxForSize(int size) const override {
+    return isHorizontal()
+        ? QSize(size * desktopWidth_ / desktopHeight_, size)
+        : QSize(size, size * desktopHeight_ / desktopWidth_);
   }
 
   void draw(QPainter* painter) const override;

@@ -22,8 +22,8 @@
 #include <vector>
 
 #include <QAction>
+#include <QIcon>
 #include <QMenu>
-#include <QPixmap>
 #include <QTimer>
 
 #include "display/window_system.h"
@@ -46,11 +46,11 @@ class Program : public QObject, public IconBasedDockItem {
 
  public:
   Program(DockPanel* parent, MultiDockModel* model, const QString& appId,
-          const QString& label, Qt::Orientation orientation, const QPixmap& icon,
+          const QString& label, Qt::Orientation orientation, const QIcon& icon,
           int minSize, int maxSize, const QString& command, bool isAppMenuEntry, bool pinned);
 
   Program(DockPanel* parent, MultiDockModel* model, const QString& appId,
-          const QString& label, Qt::Orientation orientation, const QPixmap& icon,
+          const QString& label, Qt::Orientation orientation, const QIcon& icon,
           int minSize, int maxSize);
 
   void init();

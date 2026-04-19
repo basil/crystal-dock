@@ -36,7 +36,7 @@
 namespace crystaldock {
 
 Program::Program(DockPanel* parent, MultiDockModel* model, const QString& appId,
-                 const QString& label, Qt::Orientation orientation, const QPixmap& icon,
+                 const QString& label, Qt::Orientation orientation, const QIcon& icon,
                  int minSize, int maxSize, const QString& command, bool isAppMenuEntry,
                  bool pinned)
     : IconBasedDockItem(parent, model, label, orientation, icon, minSize, maxSize),
@@ -52,7 +52,7 @@ Program::Program(DockPanel* parent, MultiDockModel* model, const QString& appId,
 }
 
 Program::Program(DockPanel* parent, MultiDockModel* model, const QString& appId,
-                 const QString& label, Qt::Orientation orientation, const QPixmap& icon,
+                 const QString& label, Qt::Orientation orientation, const QIcon& icon,
                  int minSize, int maxSize)
     : IconBasedDockItem(parent, model, label, orientation, icon, minSize, maxSize),
       appId_(appId),
@@ -323,7 +323,7 @@ void Program::launch() {
 void Program::pinUnpin() {
   pinned_ = !pinned_;
   if (pinned_) {
-    model_->addLauncher(parent_->dockId(), LauncherConfig(appId_, label_, iconName_, command_));
+    model_->addLauncher(parent_->dockId(), LauncherConfig(appId_, label_, getIconName(), command_));
   } else {  // !pinned
     model_->removeLauncher(parent_->dockId(), appId_);
     if (shouldBeRemoved()) {
@@ -360,7 +360,7 @@ void Program::closeAllWindows() {
 }
 
 void Program::createMenu() {
-  menu_.addSection(QIcon::fromTheme(iconName_), label_);
+  menu_.addSection(QIcon::fromTheme(getIconName()), label_);
 
   if (isAppMenuEntry_ || pinned_) {
     pinAction_ = menu_.addAction(

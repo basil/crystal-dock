@@ -21,6 +21,7 @@
 
 #include <vector>
 
+#include <QIcon>
 #include <QPainter>
 #include <QPixmap>
 #include <QString>
@@ -36,36 +37,40 @@ class IconBasedDockItem : public DockItem {
   IconBasedDockItem(DockPanel* parent, MultiDockModel* model, const QString& label,
                     Qt::Orientation orientation, const QString& iconName, int minSize, int maxSize);
   IconBasedDockItem(DockPanel* parent, MultiDockModel* model, const QString& label,
-                    Qt::Orientation orientation, const QPixmap& icon, int minSize, int maxSize);
+                    Qt::Orientation orientation, const QIcon& icon, int minSize, int maxSize);
   virtual ~IconBasedDockItem() {}
 
   int getWidthForSize(int size) const override {
-    const auto& icon = getIcon(size);
-    return !icon.isNull()
-        ? qRound(icon.width() / icon.devicePixelRatio()) : size;
+    return iconBoxForSize(size).width();
   }
 
   int getHeightForSize(int size) const override {
-    const auto& icon = getIcon(size);
-    return !icon.isNull()
-        ? qRound(icon.height() / icon.devicePixelRatio()) : size;
+    return iconBoxForSize(size).height();
   }
 
   void draw(QPainter* painter) const override;
 
   // Sets the icon on the fly.
-  void setIcon(const QPixmap& icon);
+  void setIcon(const QIcon& icon);
+  void setIcon(const QPixmap& pixmap) { setIcon(QIcon(pixmap)); }
   void setIconName(const QString& iconName, const QString& backupIconName = "");
   const QPixmap& getIcon(int size) const;
   QString getIconName() const { return iconName_; }
 
  protected:
-  std::vector<QPixmap> icons_;
-
-  QString iconName_;
+  // Layout reads from this logical box; the cached pixmap is rasterised to fit
+  // it. Subclasses with non-square aspect should override this.
+  virtual QSize iconBoxForSize(int size) const { return QSize(size, size); }
 
  private:
-  void generateIcons(const QPixmap& icon);
+  qreal dockDevicePixelRatio() const;
+  void rebuildIconCache(qreal devicePixelRatio) const;
+  void ensureIconCache() const;
+
+  mutable std::vector<QPixmap> iconCache_;
+  QString iconName_;
+  QIcon icon_;
+  mutable qreal cachedDevicePixelRatio_ = 0.0;
 
   friend class DockPanel;
 };
